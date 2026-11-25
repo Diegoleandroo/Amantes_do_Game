@@ -12,6 +12,7 @@ def _cliente(tmp_path, **limites):
     cfg = Config()
     cfg.database_url = f"sqlite:///{tmp_path / 'teste.db'}"
     cfg.pasta_capas = str(tmp_path / "capas")
+    cfg.pasta_fotos = str(tmp_path / "fotos")
     for nome, valor in limites.items():
         setattr(cfg, nome, valor)
     return TestClient(criar_app(cfg), raise_server_exceptions=False)
@@ -72,6 +73,9 @@ def test_ano_invalido_continua_com_mensagem_do_dominio(cliente):
 # ---------------------------------------------------------------- spam / DoS de requisições
 def test_excesso_de_requisicoes_recebe_429_com_retry_after(tmp_path):
     c = _cliente(tmp_path, limite_geral_por_minuto=20)
+    # Relógio parado no meio de uma janela de 60 s. Com o relógio real, se os 25 pedidos atravessassem
+    # a virada do minuto, a janela deslizante deixaria passar 1 a mais (21) e o teste falhava às vezes.
+    c.app.state.limitador_taxa.relogio = lambda: 1_000_030.0
     respostas = [c.get("/referencias") for _ in range(25)]
     assert [r.status_code for r in respostas].count(200) == 20
     bloqueada = respostas[-1]

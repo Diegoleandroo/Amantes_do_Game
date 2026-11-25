@@ -101,13 +101,17 @@ class GerenciarInstalacao:
 class JogarJogo:
     """Abre o jogo no PC: executável/atalho direto, ou o emulador com a ISO/ROM."""
 
-    def __init__(self, instalacoes, emuladores, arquivos, lancador):
+    def __init__(self, instalacoes, emuladores, arquivos, lancador, jogos):
         self.instalacoes = instalacoes
         self.emuladores = emuladores
         self.arquivos = arquivos
         self.lancador = lancador
+        self.jogos = jogos
 
     def executar(self, usuario_id: int, jogo_id: int) -> Instalacao:
+        jogo = self.jogos.obter(jogo_id)
+        if not jogo or jogo.excluido:  # jogo tirado do catálogo não abre, mesmo que o vínculo tenha ficado
+            raise NaoEncontrado("jogo_nao_encontrado", "Jogo não encontrado.")
         instalacao = self.instalacoes.obter(usuario_id, jogo_id)
         if not instalacao:
             raise NaoEncontrado("instalacao_nao_encontrada", "Diga primeiro onde este jogo está no seu PC.")

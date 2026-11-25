@@ -7,11 +7,14 @@ import base64
 import os
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
-from app.dominio.erros import DadosInvalidos
+from app.dominio.erros import Conflito, DadosInvalidos
 
 WINDOWS = sys.platform == "win32"
+ERRO_PRECISA_ADMIN = 740  # ERROR_ELEVATION_REQUIRED: o .exe pede "Executar como administrador"
+ERRO_USUARIO_CANCELOU = 1223  # ERROR_CANCELLED: o usuário disse "Não" no aviso do UAC
 
 
 class ArquivosLocais:
@@ -32,6 +35,19 @@ class LancadorLocal:
             subprocess.Popen(comando, cwd=pasta, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, close_fds=True, **opcoes)
         except OSError as erro:
+            if WINDOWS and getattr(erro, "winerror", None) == ERRO_PRECISA_ADMIN:
+                return self._abrir_como_admin(comando, pasta)
+            raise DadosInvalidos("falha_ao_abrir", f"Não consegui abrir o programa: {erro.strerror or erro}") from erro
+
+    @staticmethod
+    def _abrir_como_admin(comando: list[str], pasta: str | None) -> None:
+        """Jogos que exigem administrador: o Windows mostra o aviso de permissão (UAC) e o usuário decide.
+        Continua sem shell: o ShellExecute recebe o programa e os argumentos já escapados (list2cmdline)."""
+        try:
+            os.startfile(comando[0], "runas", subprocess.list2cmdline(comando[1:]), pasta)  # noqa: S606
+        except OSError as erro:
+            if getattr(erro, "winerror", None) == ERRO_USUARIO_CANCELOU:
+                raise DadosInvalidos("admin_recusado", "O jogo precisa de permissão de administrador e ela foi negada.") from erro
             raise DadosInvalidos("falha_ao_abrir", f"Não consegui abrir o programa: {erro.strerror or erro}") from erro
 
     def abrir_atalho(self, caminho: str) -> None:
@@ -62,12 +78,24 @@ $dono.Dispose()
 class EscolhedorWindows:
     TEMPO_MAXIMO = 300  # segundos com a janela aberta
 
+    def __init__(self):
+        # Uma janela por vez: cliques repetidos não empilham janelas nem prendem vários trabalhadores da API.
+        self._uma_por_vez = threading.Lock()
+
     def disponivel(self) -> bool:
         return WINDOWS
 
     def escolher(self, titulo: str, filtro: str) -> str | None:
         if not WINDOWS:
             raise DadosInvalidos("escolher_indisponivel", "A janela de procurar arquivo só existe no Windows.")
+        if not self._uma_por_vez.acquire(blocking=False):
+            raise Conflito("janela_ja_aberta", "A janela de procurar arquivo já está aberta no seu PC.")
+        try:
+            return self._mostrar(titulo, filtro)
+        finally:
+            self._uma_por_vez.release()
+
+    def _mostrar(self, titulo: str, filtro: str) -> str | None:
         script = _SCRIPT.replace("__TITULO__", titulo.replace("'", "''")).replace("__FILTRO__", filtro.replace("'", "''"))
         codificado = base64.b64encode(script.encode("utf-16-le")).decode()
         try:

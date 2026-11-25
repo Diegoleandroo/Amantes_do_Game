@@ -17,6 +17,8 @@ EXTENSOES_ROM = (
     ".iso", ".bin", ".cue", ".img", ".mdf", ".chd", ".cso", ".pbp", ".gcm", ".gcz", ".rvz", ".wbfs", ".wad",
     ".elf", ".nsp", ".xci", ".3ds", ".cia", ".nds", ".gba", ".gbc", ".gb", ".n64", ".z64", ".v64", ".sfc",
     ".smc", ".nes", ".md", ".gen", ".smd", ".sms", ".gg", ".a26", ".pce", ".zip", ".7z",
+    ".m3u", ".gdi", ".cdi", ".ccd", ".nrg", ".ecm", ".rpx", ".wua", ".wud", ".wux", ".32x", ".ws", ".wsc",
+    ".ngp", ".ngc", ".lnx", ".rom",
 )
 TAMANHO_MAX_CAMINHO = 1024
 TAMANHO_MAX_ARGUMENTOS = 300

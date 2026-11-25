@@ -6,12 +6,14 @@ Abrir programas a partir de uma página web é perigoso, então há três travas
 3. Login, conferência de Origem (CSRF) e limite de taxa, que valem para a API toda.
 Os caminhos são validados (absolutos, com extensão aceita, existentes) e os programas abertos sem shell.
 """
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Request
 from pydantic import BaseModel, Field
 
 from app.dominio.erros import Proibido
+from app.logs import evento
 from app.rotas.deps import Servicos, usuario_logado
 
 router = APIRouter()
@@ -123,4 +125,7 @@ def remover_instalacao(jogo_id: Id, usuario=Depends(usuario_logado), sv: Servico
 @router.post("/jogos/{jogo_id}/jogar", status_code=202, dependencies=[NestePc])
 def jogar(jogo_id: Id, usuario=Depends(usuario_logado), sv: Servicos = Depends()):
     instalacao = sv.jogar.executar(usuario.id, jogo_id)
+    # Auditoria: abrir programa no PC é ação sensível. Registra quem, qual jogo e o tipo (não o caminho:
+    # ele pode conter o nome de usuário do Windows).
+    evento(logging.INFO, "jogo_aberto", usuario_id=usuario.id, jogo_id=jogo_id, tipo=instalacao.tipo)
     return {"aberto": True, "tipo": instalacao.tipo}

@@ -54,7 +54,7 @@ class Servicos:
         self.escolher_arquivo = EscolherArquivo(estado.escolhedor)
         self.emuladores = GerenciarEmuladores(emuladores, estado.arquivos)
         self.instalacao = GerenciarInstalacao(instalacoes, emuladores, jogos, estado.arquivos)
-        self.jogar = JogarJogo(instalacoes, emuladores, estado.arquivos, estado.lancador)
+        self.jogar = JogarJogo(instalacoes, emuladores, estado.arquivos, estado.lancador, jogos)
 
 
 def usuario_logado(request: Request, servicos: Servicos = Depends()):

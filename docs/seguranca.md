@@ -28,6 +28,10 @@ A seção final, **Análise de 18/11/2026**, traz o modelo de ameaças, o que fo
 | Usar o "Jogar pelo PC" para rodar programas à distância (execução remota) | Só pedidos de `127.0.0.1`/`::1`, com login e Origem conferida; desligado em produção (a API recusa subir com `JOGAR_NESTE_PC=true`) e no Docker | `rotas/jogar.py`, `config.py` |
 | Injeção de comando por caminho ou argumento (ex.: `jogo.iso" & calc.exe`) | Programa aberto sem shell, com o comando em lista; caminho absoluto, extensões permitidas e arquivo existente; janela "Procurar..." com script fixo | `dominio/jogar.py`, `adaptadores/neste_pc` |
 | Usar o emulador de outra pessoa | Emuladores e instalações filtrados pelo dono em toda consulta | `persistencia/repositorios.py` |
+| Abrir programa sem deixar rastro (repúdio) | Evento `jogo_aberto` no log com usuário, jogo e tipo (sem o caminho, que pode ter o nome do usuário do Windows) | `rotas/jogar.py` |
+| Jogo que exige administrador | Não vira erro: o Windows mostra o aviso do UAC e o usuário decide; recusa vira a mensagem `admin_recusado`. Sem shell também nesse caminho | `adaptadores/neste_pc` |
+| Travar a API com várias janelas "Procurar..." abertas | Uma janela por vez (as outras recebem 409 `janela_ja_aberta`), cada uma com tempo máximo de 5 min | `adaptadores/neste_pc` |
+| Abrir jogo já excluído do catálogo | Recusado (404), mesmo que o vínculo com o PC tenha ficado | `casos_de_uso/jogar.py` |
 
 Testes: `backend/tests/rotas/test_protecoes.py` (injeção, limites, corpo em partes, memória dos limitadores) e `test_seguranca.py`.
 

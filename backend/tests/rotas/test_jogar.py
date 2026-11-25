@@ -165,3 +165,77 @@ def test_janela_procurar_devolve_o_caminho(pc):
     titulo, filtro = cliente.app.state.escolhedor.pedidos[0]
     assert "ISO" in titulo and "*.iso" in filtro
     assert cliente.post("/neste-pc/escolher-arquivo", json={"tipo": "qualquer"}).status_code == 422
+
+
+# ---------------------------------------------------------------- revisão de 25/11: lacunas encontradas
+def test_jogo_excluido_do_catalogo_nao_abre(pc):
+    cliente, jogo_id = pc
+    cliente.put(f"/jogos/{jogo_id}/instalacao", json={"tipo": "pc", "caminho": JOGO_EXE})
+    cliente.delete(f"/jogos/{jogo_id}")
+    r = cliente.post(f"/jogos/{jogo_id}/jogar")
+    assert r.status_code == 404 and r.json()["codigo"] == "jogo_nao_encontrado"
+    assert cliente.app.state.lancador.abertos == []
+
+
+def test_abrir_jogo_fica_registrado_sem_o_caminho(pc, caplog):
+    import logging
+    cliente, jogo_id = pc
+    cliente.put(f"/jogos/{jogo_id}/instalacao", json={"tipo": "pc", "caminho": JOGO_EXE})
+    with caplog.at_level(logging.INFO, logger="jogoteca"):
+        cliente.post(f"/jogos/{jogo_id}/jogar")
+    registro = next(r for r in caplog.records if r.getMessage() == "jogo_aberto")
+    assert registro.dados["jogo_id"] == jogo_id and registro.dados["tipo"] == "pc"
+    assert "Fifa" not in str(registro.dados)  # o caminho (que pode ter o nome do usuário do Windows) fica de fora
+
+
+def test_formatos_de_emulador_comuns_sao_aceitos():
+    for rom in (r"D:\PS1\FF7.m3u", r"D:\DC\Sonic.gdi", r"D:\WiiU\game\code\jogo.rpx", r"D:\WiiU\Zelda.wua"):
+        assert regras.validar_caminho(rom, regras.EXTENSOES_ROM, "x") == rom
+
+
+# ---------------------------------------------------------------- adaptadores do Windows (sem abrir nada de verdade)
+def test_jogo_que_pede_administrador_abre_pelo_aviso_do_uac(monkeypatch):
+    import subprocess
+    from app.adaptadores import neste_pc
+    chamadas = []
+
+    def popen_recusa(*a, **k):
+        raise OSError(None, "A operação solicitada requer elevação", None, neste_pc.ERRO_PRECISA_ADMIN)
+
+    monkeypatch.setattr(neste_pc, "WINDOWS", True)
+    monkeypatch.setattr(subprocess, "Popen", popen_recusa)
+    monkeypatch.setattr(neste_pc.os, "startfile", lambda *a: chamadas.append(a), raising=False)
+    neste_pc.LancadorLocal().abrir([EMULADOR, "-b", ROM], r"C:\Emuladores\Dolphin")
+    assert chamadas == [(EMULADOR, "runas", f'-b "{ROM}"', r"C:\Emuladores\Dolphin")]  # argumentos escapados, sem shell
+
+
+def test_usuario_que_nega_o_uac_recebe_mensagem_clara(monkeypatch):
+    import subprocess
+    from app.adaptadores import neste_pc
+
+    def popen_recusa(*a, **k):
+        raise OSError(None, "elevação", None, neste_pc.ERRO_PRECISA_ADMIN)
+
+    def uac_negado(*a):
+        raise OSError(None, "cancelado", None, neste_pc.ERRO_USUARIO_CANCELOU)
+
+    monkeypatch.setattr(neste_pc, "WINDOWS", True)
+    monkeypatch.setattr(subprocess, "Popen", popen_recusa)
+    monkeypatch.setattr(neste_pc.os, "startfile", uac_negado, raising=False)
+    with pytest.raises(DadosInvalidos) as erro:
+        neste_pc.LancadorLocal().abrir([JOGO_EXE])
+    assert erro.value.codigo == "admin_recusado"
+
+
+def test_so_uma_janela_procurar_por_vez(monkeypatch):
+    from app.adaptadores import neste_pc
+    from app.dominio.erros import Conflito
+    monkeypatch.setattr(neste_pc, "WINDOWS", True)
+    escolhedor = neste_pc.EscolhedorWindows()
+    escolhedor._uma_por_vez.acquire()  # simula uma janela já aberta
+    with pytest.raises(Conflito) as erro:
+        escolhedor.escolher("t", "f")
+    assert erro.value.codigo == "janela_ja_aberta"
+    escolhedor._uma_por_vez.release()
+    monkeypatch.setattr(escolhedor, "_mostrar", lambda t, f: ROM)
+    assert escolhedor.escolher("t", "f") == ROM  # liberada, volta a funcionar
