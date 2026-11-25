@@ -1,10 +1,12 @@
-fastapi
-uvicorn[standard]
-sqlalchemy>=2.0
-pymysql
-pyjwt
-httpx
-python-multipart
-pytest
-cryptography
-alembic
+# Versões fixas: toda instalação (iniciar.bat, Docker, CI) usa exatamente o que foi testado.
+# Para atualizar: troque a versão aqui, rode "python -m pytest" e "pip-audit -r requirements.txt".
+fastapi==0.164.0
+uvicorn[standard]==0.54.0
+sqlalchemy==2.1.9
+pymysql==1.2.4
+pyjwt==2.15.1
+httpx==0.28.1
+python-multipart==0.0.34
+pytest==9.2.0
+cryptography==50.0.2
+alembic==1.20.1
