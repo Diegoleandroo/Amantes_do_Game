@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import atualizador_lancamentos
 from app.adaptadores.armazenamento_capas import CapasEmPasta
+from app.adaptadores.cliente_externo.fichas import escolher_fonte_fichas
 from app.adaptadores.limitador import LimitadorDeTaxa, LimitadorEmMemoria
 from app.adaptadores.persistencia.banco import criar_fabrica_de_sessoes, preparar_banco
 from app.config import Config
@@ -54,6 +55,7 @@ def criar_app(config=None) -> FastAPI:
     app.state.limitador = LimitadorEmMemoria(max_falhas=cfg.falhas_login_por_email)
     app.state.limitador_ip = LimitadorEmMemoria(max_falhas=cfg.falhas_login_por_ip)
     app.state.limitador_taxa = LimitadorDeTaxa()
+    app.state.fichas = escolher_fonte_fichas(cfg)  # preenchimento automático da ficha (Steam ou RAWG)
 
     # Camadas de proteção. Starlette põe a ÚLTIMA adicionada por fora; ordem e motivos em rotas/protecoes.py.
     app.add_middleware(ConferirOrigem, origens_permitidas=cfg.origens_front)

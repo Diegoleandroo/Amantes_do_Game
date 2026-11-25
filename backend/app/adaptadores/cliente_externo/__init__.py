@@ -209,23 +209,31 @@ class FonteSteam:
             pagina_url=self.URL_PAGINA.format(appid=appid))
 
     def _data(self, texto: str | None) -> date | None:
-        """"23 Feb, 2027" vira data; "To be announced", "Q1 2027" ou "2027" ficam como "a definir"."""
-        for formato in self.FORMATOS_DATA:
-            try:
-                return datetime.strptime((texto or "").strip(), formato).date()
-            except ValueError:
-                continue
-        return None
+        return ler_data_steam(texto)
 
     def _capa(self, c, appid: str, horizontal: str | None) -> str | None:
-        """Prefere a capa vertical (combina com os cartões); nem todo jogo tem, então confere antes."""
-        vertical = self.URL_CAPA_VERTICAL.format(appid=appid)
+        return capa_steam(c, appid, horizontal)
+
+
+def ler_data_steam(texto: str | None) -> date | None:
+    """"23 Feb, 2027" vira data; "To be announced", "Q1 2027" ou "2027" ficam como "a definir"."""
+    for formato in FonteSteam.FORMATOS_DATA:
         try:
-            if c.head(vertical).status_code == 200:
-                return vertical
-        except httpx.HTTPError:
-            pass
-        return horizontal
+            return datetime.strptime((texto or "").strip(), formato).date()
+        except ValueError:
+            continue
+    return None
+
+
+def capa_steam(c, appid, horizontal: str | None) -> str | None:
+    """Prefere a capa vertical (combina com os cartões); nem todo jogo tem, então confere antes."""
+    vertical = FonteSteam.URL_CAPA_VERTICAL.format(appid=appid)
+    try:
+        if c.head(vertical).status_code == 200:
+            return vertical
+    except httpx.HTTPError:
+        pass
+    return horizontal
 
 
 def escolher_trailer_steam(videos: list[dict] | None) -> str | None:

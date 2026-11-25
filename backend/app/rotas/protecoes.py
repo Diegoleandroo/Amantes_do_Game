@@ -74,10 +74,12 @@ class RegraDeTaxa:
     janela_segundos: int
     metodos: tuple[str, ...] | None = None  # None = todos
     caminho: str | None = None              # None = todos (exato, sem prefixo)
+    prefixo: str | None = None              # ex.: "/fichas" vale para /fichas e /fichas/...
 
     def vale_para(self, metodo: str, caminho: str) -> bool:
         return ((self.metodos is None or metodo in self.metodos)
-                and (self.caminho is None or caminho == self.caminho))
+                and (self.caminho is None or caminho == self.caminho)
+                and (self.prefixo is None or caminho == self.prefixo or caminho.startswith(self.prefixo + "/")))
 
 
 def regras_padrao(cfg) -> list[RegraDeTaxa]:
@@ -90,6 +92,8 @@ def regras_padrao(cfg) -> list[RegraDeTaxa]:
         RegraDeTaxa("cadastro", cfg.limite_cadastro_por_hora, 3600, metodos=("POST",), caminho="/usuarios"),
         # Upload de foto grava arquivo em disco: limite próprio, bem menor, contra encher o disco.
         RegraDeTaxa("upload", cfg.limite_upload_foto_por_hora, 3600, metodos=("PUT",), caminho="/usuarios/eu/foto"),
+        # Cada pedido de ficha vira pedidos à Steam/RAWG: limite próprio para não abusar delas (nem ser barrado).
+        RegraDeTaxa("fichas", cfg.limite_fichas_por_minuto, 60, prefixo="/fichas"),
     ]
     return [r for r in regras if r.limite > 0]
 

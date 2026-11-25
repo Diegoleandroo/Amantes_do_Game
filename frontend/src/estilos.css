@@ -145,6 +145,21 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { padding: 0; margin-bottom: .55rem; font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--suave); }
 .linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; }
 .acoes-form { display: flex; gap: .8rem; flex-wrap: wrap; padding-top: .3rem; }
+
+/* preenchimento automático da ficha */
+.preencher { display: flex; flex-direction: column; gap: .55rem; }
+.preencher > .btn { align-self: flex-start; }
+.preencher > small { color: var(--apagado); font-size: .82rem; }
+.sugestoes { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; max-height: 19rem; overflow-y: auto; }
+.sugestoes button { display: flex; align-items: center; gap: .7rem; width: 100%; text-align: left; cursor: pointer;
+  background: #0b0618; color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; padding: .4rem .6rem; font: 500 .95rem var(--ui); }
+.sugestoes button:hover:not(:disabled), .sugestoes button:focus-visible { border-color: var(--ciano); outline: none; }
+.sugestoes button:disabled { opacity: .55; cursor: wait; }
+.sugestoes button[aria-busy=true] { opacity: 1; border-color: var(--ciano); }
+.sugestoes img, .sugestoes .sem-miniatura { width: 64px; height: 30px; object-fit: cover; border-radius: 4px; flex: none; background: var(--borda); }
+.sugestoes small { margin-left: auto; color: var(--suave); }
+.aviso-ficha { margin: 0; color: var(--suave); font-size: .9rem; }
+.aviso-ficha strong { color: var(--ciano); }
 .erro { color: var(--erro); margin: 0; font-weight: 600; padding: .6rem .8rem; border-radius: 8px; background: #ff5c7a14; border: 1px solid #ff5c7a55; }
 .ok { color: var(--ciano); margin: 0; font-weight: 600; font-family: var(--pixel); font-size: .6rem; }
 .aviso { color: var(--suave); text-align: center; padding: 3rem 1rem; }

@@ -32,6 +32,9 @@ A seção final, **Análise de 18/11/2026**, traz o modelo de ameaças, o que fo
 | Jogo que exige administrador | Não vira erro: o Windows mostra o aviso do UAC e o usuário decide; recusa vira a mensagem `admin_recusado`. Sem shell também nesse caminho | `adaptadores/neste_pc` |
 | Travar a API com várias janelas "Procurar..." abertas | Uma janela por vez (as outras recebem 409 `janela_ja_aberta`), cada uma com tempo máximo de 5 min | `adaptadores/neste_pc` |
 | Abrir jogo já excluído do catálogo | Recusado (404), mesmo que o vínculo com o PC tenha ficado | `casos_de_uso/jogar.py` |
+| Usar o preenchimento automático para a API buscar endereços internos (SSRF) | O usuário só envia um id numérico; a URL da capa vem da fonte e só é baixada por HTTPS de `steamstatic.com`/`media.rawg.io`, sem seguir redirecionamento | `cliente_externo/fichas.py` |
+| Capa externa gigante ou falsa | Leitura para em 2 MB + 1 byte; tipo real conferido como no upload (`capa_grande`, `capa_tipo`) | `cliente_externo/fichas.py`, `casos_de_uso/fichas.py` |
+| Abusar das fontes externas pela JogoTeca (e ser bloqueado por elas) | Login obrigatório e limite próprio de 30 pedidos/min por IP em `/fichas*` | `rotas/protecoes.py` |
 
 Testes: `backend/tests/rotas/test_protecoes.py` (injeção, limites, corpo em partes, memória dos limitadores) e `test_seguranca.py`.
 

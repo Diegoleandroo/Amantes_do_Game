@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ApiErro, capaUrl, json, req, type Avaliacao, type Jogo, type Lancamento, type Referencias } from './api'
+import { ApiErro, capaUrl, json, req, reqArquivo, type Avaliacao, type FichaResumo, type Jogo, type Lancamento,
+  type Referencias, type SugestaoFicha } from './api'
 import { useAuth } from './auth'
 import { Avatar, Cabecalho, Erro, Estrelas, Icone, IconeControle, Janela } from './componentes'
 import { useIdioma } from './i18n'
@@ -141,6 +142,51 @@ export function ListaJogos() {
   )
 }
 
+// ---------- preenchimento automático da ficha (Steam ou RAWG, pela API) ----------
+function PreencherFicha({ texto, aplicar }: { texto: string; aplicar: (s: SugestaoFicha, capa: File | null) => void }) {
+  const { t, erro } = useIdioma()
+  const [itens, setItens] = useState<FichaResumo[] | null>(null)
+  const [ocupado, setOcupado] = useState<number | 'busca' | null>(null)  // o que está carregando
+  const [msg, setMsg] = useState<string | null>(null)
+  const falhar = (x: unknown) => setMsg(x instanceof ApiErro ? erro(x.codigo, x.message) : String(x))
+
+  const buscar = async () => {
+    setMsg(null); setItens(null); setOcupado('busca')
+    try {
+      setItens(await req<FichaResumo[]>(`/fichas?texto=${encodeURIComponent(texto.trim())}`))
+    } catch (x) { falhar(x) } finally { setOcupado(null) }
+  }
+  const escolher = async (f: FichaResumo) => {
+    setMsg(null); setOcupado(f.id_externo)
+    try {
+      const s = await req<SugestaoFicha>(`/fichas/${f.id_externo}`)
+      // Sem capa (ou com falha nela) a ficha vale do mesmo jeito: a capa é só um extra
+      const capa = s.tem_capa ? await reqArquivo(`/fichas/${f.id_externo}/capa`, `capa-${f.id_externo}`).catch(() => null) : null
+      aplicar(s, capa); setItens(null)
+    } catch (x) { falhar(x) } finally { setOcupado(null) }
+  }
+
+  return (
+    <div className="preencher">
+      <button type="button" className="btn secundario" onClick={buscar} disabled={texto.trim().length < 2 || ocupado !== null}>
+        <Icone nome="buscar" />{ocupado === 'busca' ? t('ficha_buscando') : t('ficha_buscar')}
+      </button>
+      <small>{t('ficha_dica')}</small>
+      <Erro texto={msg} />
+      {itens?.length === 0 && <small>{t('ficha_nada')}</small>}
+      {itens && itens.length > 0 && (
+        <ul className="sugestoes">{itens.map((f) => (
+          <li key={f.id_externo}>
+            <button type="button" onClick={() => escolher(f)} disabled={ocupado !== null} aria-busy={ocupado === f.id_externo}>
+              {f.capa_url ? <img src={f.capa_url} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="sem-miniatura" />}
+              <span>{f.nome}</span>{f.ano && <small>{f.ano}</small>}
+            </button>
+          </li>))}
+        </ul>)}
+    </div>
+  )
+}
+
 // ---------- cadastrar / editar ----------
 export function FormJogo() {
   const { id } = useParams()
@@ -185,6 +231,20 @@ export function FormJogo() {
     } finally { setEnviando(false) }
   }
   const alternar = (cid: number) => setConsoles(consoles.includes(cid) ? consoles.filter((x) => x !== cid) : [...consoles, cid])
+  // Só troca o que a base externa trouxe; o que ela não sabe continua como o usuário deixou
+  const [origemFicha, setOrigemFicha] = useState<string | null>(null)
+  const aplicarFicha = (s: SugestaoFicha, capa: File | null) => {
+    setC((atual) => ({
+      nome: s.nome || atual.nome,
+      ano: s.ano ? String(s.ano) : atual.ano,
+      historia: s.historia ?? atual.historia,
+      genero_id: s.genero_id ? String(s.genero_id) : atual.genero_id,
+      faixa_etaria_id: s.faixa_etaria_id ? String(s.faixa_etaria_id) : atual.faixa_etaria_id,
+    }))
+    if (s.console_ids.length) setConsoles(s.console_ids)
+    if (capa) setArquivo(capa)
+    setOrigemFicha(s.origem)
+  }
 
   return (
     <div className="surge">
@@ -203,6 +263,8 @@ export function FormJogo() {
         <Janela titulo={t('janela_jogo')}>
           <div className="formulario">
             <label>{t('nome')}<input value={c.nome} onChange={(e) => setC({ ...c, nome: e.target.value })} required maxLength={120} autoFocus /></label>
+            <PreencherFicha texto={c.nome} aplicar={aplicarFicha} />
+            {origemFicha && <p className="aviso-ficha" role="status">{t('ficha_preenchida')} <strong>{origemFicha}</strong>. {t('ficha_confira')}</p>}
             <div className="linha">
               <label>{t('ano')}<input type="number" min={1950} max={ANO_MAX} value={c.ano} onChange={(e) => setC({ ...c, ano: e.target.value })} required /></label>
               <label>{t('genero')}<select value={c.genero_id} onChange={(e) => setC({ ...c, genero_id: e.target.value })} required>

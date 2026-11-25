@@ -38,6 +38,16 @@ def lancamento(l) -> dict:
             "atualizado_em": _data_hora(l.atualizado_em)}
 
 
+def ficha_resumo(f) -> dict:
+    return {"id_externo": f.id_externo, "nome": f.nome, "ano": f.ano, "capa_url": f.capa_url}
+
+
+def sugestao(s) -> dict:
+    return {"id_externo": s.id_externo, "origem": s.origem, "nome": s.nome, "ano": s.ano,
+            "genero_id": s.genero_id, "faixa_etaria_id": s.faixa_etaria_id, "console_ids": s.console_ids,
+            "historia": s.historia, "tem_capa": s.tem_capa}
+
+
 def referencias(r) -> dict:
     return {
         "generos": [{"id": g.id, "nome": g.nome} for g in r.generos],

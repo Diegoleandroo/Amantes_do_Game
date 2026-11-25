@@ -45,6 +45,20 @@ class FiltroJogos:
 
 
 @dataclass
+class SugestaoJogo:
+    """Ficha pronta para o formulário: já com os ids da JogoTeca. Campos sem correspondência ficam vazios."""
+    id_externo: int
+    origem: str
+    nome: str
+    ano: int | None
+    genero_id: int | None
+    faixa_etaria_id: int | None
+    console_ids: list[int]
+    historia: str | None
+    tem_capa: bool
+
+
+@dataclass
 class Referencias:
     generos: list = field(default_factory=list)
     faixas_etarias: list = field(default_factory=list)

@@ -139,6 +139,7 @@ const ICONES = {
   sair: <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />,
   enviar: <path d="M3 11l18-8-8 18-2-8z" />,
   pasta: <path d="M3 6h7l2 2h9v11H3z" />,
+  buscar: <><circle cx="10" cy="10" r="6" /><path d="M15 15l6 6" /></>,
 } as const
 
 export function Icone({ nome }: { nome: keyof typeof ICONES }) {

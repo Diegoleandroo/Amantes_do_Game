@@ -3,6 +3,7 @@ from typing import Protocol
 
 from app.casos_de_uso.visoes import AvaliacaoVisao, FiltroJogos, JogoVisao, Referencias
 from app.dominio.entidades import Avaliacao, Jogo, Lancamento, Usuario
+from app.dominio.fichas import FichaExterna, FichaResumo
 
 
 class RepositorioUsuario(Protocol):
@@ -62,3 +63,10 @@ class GeradorToken(Protocol):
 
 class FonteLancamentos(Protocol):
     def proximos(self) -> list[Lancamento]: ...
+
+
+class FonteFichas(Protocol):
+    """Base externa de jogos usada para preencher a ficha no cadastro (Steam, RAWG...)."""
+    def buscar(self, texto: str) -> list[FichaResumo]: ...
+    def detalhar(self, id_externo: int) -> FichaExterna | None: ...
+    def baixar_capa(self, ficha: FichaExterna) -> bytes | None: ...

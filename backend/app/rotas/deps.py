@@ -7,6 +7,7 @@ from app.adaptadores.persistencia.repositorios import (
     RepositorioLancamentoSql, RepositorioReferenciasSql, RepositorioUsuarioSql)
 from app.adaptadores.token_jwt import TokenJwt
 from app.casos_de_uso.avaliacoes import AvaliarJogo, ListarAvaliacoes
+from app.casos_de_uso.fichas import BaixarCapaFicha, BuscarFichas, SugerirFicha
 from app.casos_de_uso.jogos import (CadastrarJogo, EditarJogo, ExcluirJogo, ListarJogos,
                                     ListarReferencias, ObterJogo, RestaurarJogo)
 from app.casos_de_uso.jogar import EscolherArquivo, GerenciarEmuladores, GerenciarInstalacao, JogarJogo
@@ -47,6 +48,11 @@ class Servicos:
         self.avaliar_jogo = AvaliarJogo(jogos, avals)
         self.listar_avaliacoes = ListarAvaliacoes(avals)
         self.listar_lancamentos = ListarLancamentos(RepositorioLancamentoSql(s))
+        # preenchimento automático da ficha (fonte externa escolhida em main.py)
+        fichas = request.app.state.fichas
+        self.buscar_fichas = BuscarFichas(fichas)
+        self.sugerir_ficha = SugerirFicha(fichas, refs)
+        self.capa_ficha = BaixarCapaFicha(fichas)
         # jogar pelo PC
         estado = request.app.state
         emuladores, instalacoes = RepositorioEmuladorSql(s), RepositorioInstalacaoSql(s)

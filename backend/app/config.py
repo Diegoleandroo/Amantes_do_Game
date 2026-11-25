@@ -58,6 +58,7 @@ class Config:
     limite_login_por_minuto = int(os.getenv("LIMITE_LOGIN_POR_MINUTO", "10"))
     limite_cadastro_por_hora = int(os.getenv("LIMITE_CADASTRO_POR_HORA", "10"))
     limite_upload_foto_por_hora = int(os.getenv("LIMITE_UPLOAD_FOTO_POR_HORA", "20"))  # cada troca grava um arquivo
+    limite_fichas_por_minuto = int(os.getenv("LIMITE_FICHAS_POR_MINUTO", "30"))  # preenchimento automático (Steam/RAWG)
     # Senhas erradas: por IP + e-mail (força bruta) e só por IP, somando e-mails (pulverização de senhas)
     falhas_login_por_email = int(os.getenv("FALHAS_LOGIN_POR_EMAIL", "5"))
     falhas_login_por_ip = int(os.getenv("FALHAS_LOGIN_POR_IP", "20"))

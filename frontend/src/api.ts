@@ -13,6 +13,11 @@ export interface Jogo {
   nota_media: number | null; total_avaliacoes: number
 }
 export interface Avaliacao { usuario_id: number; usuario: string; nota: number; comentario: string | null; criada_em: string | null }
+export interface FichaResumo { id_externo: number; nome: string; ano: number | null; capa_url: string | null }
+export interface SugestaoFicha {
+  id_externo: number; origem: string; nome: string; ano: number | null; genero_id: number | null
+  faixa_etaria_id: number | null; console_ids: number[]; historia: string | null; tem_capa: boolean
+}
 export interface Lancamento { id: number; nome: string; capa_url: string | null; trailer_url: string | null; pagina_url: string | null; plataformas: string; origem: string; data_lancamento: string | null; atualizado_em: string | null }
 
 export class ApiErro extends Error {
@@ -25,20 +30,33 @@ export class ApiErro extends Error {
   }
 }
 
-export async function req<T>(caminho: string, opcoes: RequestInit = {}): Promise<T> {
+/** Faz o pedido; qualquer resposta de erro vira ApiErro com o código estável da API. */
+async function chamar(caminho: string, opcoes: RequestInit = {}): Promise<Response> {
   let resposta: Response
   try {
     resposta = await fetch(API + caminho, { credentials: 'include', ...opcoes })
   } catch {
     throw new ApiErro(0, 'sem_conexao', 'Sem conexão com a API.')
   }
-  if (resposta.status === 204) return null as T
-  const corpo = await resposta.json().catch(() => null)
   if (!resposta.ok) {
+    const corpo = await resposta.json().catch(() => null)
     const detalhe = typeof corpo?.detalhe === 'string' ? corpo.detalhe : 'Erro inesperado.'
     throw new ApiErro(resposta.status, corpo?.codigo ?? 'erro', detalhe)
   }
-  return corpo as T
+  return resposta
+}
+
+export async function req<T>(caminho: string, opcoes: RequestInit = {}): Promise<T> {
+  const resposta = await chamar(caminho, opcoes)
+  if (resposta.status === 204) return null as T
+  return (await resposta.json().catch(() => null)) as T
+}
+
+/** Baixa um arquivo da API (ex.: a capa sugerida) já como File, pronto para ir num FormData. */
+export async function reqArquivo(caminho: string, nome: string): Promise<File> {
+  const blob = await (await chamar(caminho)).blob()
+  const extensao = blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'img'
+  return new File([blob], `${nome}.${extensao}`, { type: blob.type })
 }
 
 export const json = (metodo: string, dados: unknown): RequestInit => ({

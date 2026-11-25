@@ -158,6 +158,25 @@ def listar_avaliacoes(jogo_id: Id, _=Depends(usuario_logado), sv: Servicos = Dep
     return [formatos.avaliacao(a) for a in sv.listar_avaliacoes.executar(jogo_id)]
 
 
+# ---------- preenchimento automático da ficha ----------
+# Só consulta: o jogo é gravado pelo POST/PUT /jogos de sempre, depois que o usuário confere os campos.
+@router.get("/fichas")
+def buscar_fichas(texto: TextoBusca = None, _=Depends(usuario_logado), sv: Servicos = Depends()):
+    return [formatos.ficha_resumo(f) for f in sv.buscar_fichas.executar(texto)]
+
+
+@router.get("/fichas/{id_externo}")
+def sugerir_ficha(id_externo: Id, _=Depends(usuario_logado), sv: Servicos = Depends()):
+    return formatos.sugestao(sv.sugerir_ficha.executar(id_externo))
+
+
+@router.get("/fichas/{id_externo}/capa")
+def capa_da_ficha(id_externo: Id, _=Depends(usuario_logado), sv: Servicos = Depends()):
+    conteudo, extensao = sv.capa_ficha.executar(id_externo)
+    tipo = "image/jpeg" if extensao == "jpg" else f"image/{extensao}"
+    return Response(conteudo, media_type=tipo, headers={"Cache-Control": "private, max-age=600"})
+
+
 # ---------- lançamentos do mercado ----------
 @router.get("/lancamentos")
 def lancamentos(_=Depends(usuario_logado), sv: Servicos = Depends()):

@@ -70,7 +70,8 @@ Veja `docs/seguranca.md`: defesas implementadas, riscos aceitos e o que fazer na
 | `ORIGENS_FRONT` | `http://localhost:5173,...` | Endereços do front liberados (CORS) |
 | `PASTA_CAPAS` | `armazenamento/capas` | Onde as capas são guardadas |
 | `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` | vazio | Opcional: usar o IGDB no lugar da Steam nos lançamentos |
-| `RAWG_API_KEY` | vazio | Opcional: usar o RAWG no lugar da Steam |
+| `RAWG_API_KEY` | vazio | Opcional: usar o RAWG no lugar da Steam (nos lançamentos, se não houver IGDB, e no preenchimento automático da ficha) |
+| `LIMITE_FICHAS_POR_MINUTO` | `30` | Pedidos de preenchimento automático por IP por minuto (`0` desliga) |
 | `ATUALIZAR_LANCAMENTOS_HORAS` | `24` | De quantas em quantas horas a API atualiza os lançamentos (`0` desliga) |
 | `LIMITE_GERAL_POR_MINUTO` | `300` | Pedidos por IP por minuto, em qualquer rota (`0` desliga) |
 | `LIMITE_ESCRITA_POR_MINUTO` | `60` | Pedidos que alteram dados (POST/PUT/DELETE) por IP por minuto |
@@ -88,6 +89,18 @@ A tela "Lançamentos" mostra os **20 jogos mais desejados da Steam que ainda nã
 - Se a Steam estiver fora do ar, a lista anterior continua e a API tenta de novo depois.
 
 Alternativas opcionais (precisam de chave): IGDB (`TWITCH_CLIENT_ID` e `TWITCH_CLIENT_SECRET`) ou RAWG (`RAWG_API_KEY`). Se alguma estiver definida, ela é usada no lugar da Steam.
+
+## Preenchimento automático da ficha
+
+No cadastro (e na edição) de um jogo, digite o nome e clique em **Preencher pela internet**. Aparece uma lista de jogos; ao escolher um, a JogoTeca preenche ano, gênero, consoles, faixa etária, história e capa. **Nada é salvo sozinho**: você confere, ajusta e clica em Salvar, como sempre.
+
+- **Sem chave (padrão): Steam.** Funciona na hora, mas só conhece jogos de PC. Para clássicos relançados no PC, o ano é o do relançamento (ex.: Chrono Trigger aparece como 2018) e o console vem como PC.
+- **Recomendado para jogos antigos: RAWG** (`RAWG_API_KEY`, cadastro gratuito em https://rawg.io/apidocs). Traz o ano original e consoles como Super Nintendo, Mega Drive e PlayStation. Com a chave definida, ele é usado no lugar da Steam.
+- Gêneros, plataformas e classificação etária vêm em inglês e são traduzidos para os cadastrados na JogoTeca (`app/dominio/fichas.py`). O que não tiver correspondência fica para você escolher.
+- A capa é baixada pela API, só dos servidores de imagem da Steam/RAWG, e passa pelas mesmas checagens do envio manual (até 2 MB, JPG/PNG/WEBP).
+- Limite próprio: `LIMITE_FICHAS_POR_MINUTO` (30 por IP, por padrão), para não abusar das fontes externas.
+
+Rotas: `GET /fichas?texto=` (busca), `GET /fichas/{id}` (ficha já traduzida para os ids da JogoTeca), `GET /fichas/{id}/capa` (imagem).
 
 ## Jogar pelo PC
 

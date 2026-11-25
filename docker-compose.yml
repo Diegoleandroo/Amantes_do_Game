@@ -33,6 +33,7 @@ services:
       JOGAR_NESTE_PC: "false"  # dentro da caixa não há jogos nem emuladores; use o iniciar.bat para jogar
       TWITCH_CLIENT_ID: ${TWITCH_CLIENT_ID:-}
       TWITCH_CLIENT_SECRET: ${TWITCH_CLIENT_SECRET:-}
+      RAWG_API_KEY: ${RAWG_API_KEY:-}  # opcional: preenchimento automático da ficha com consoles antigos
     volumes: [capas:/srv/armazenamento/capas, fotos:/srv/armazenamento/fotos]
     ports: ["8000:8000"]
 
