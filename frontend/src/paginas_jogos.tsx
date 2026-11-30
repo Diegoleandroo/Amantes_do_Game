@@ -290,8 +290,14 @@ export function FormJogo() {
 }
 
 // ---------- detalhe + avaliações ----------
+// A chave recria a ficha a cada jogo: sem ela, ir de /jogos/1 para /jogos/2 (voltar/avançar ou URL digitada)
+// mantinha o jogo, a nota e o comentário anteriores na tela, inclusive quando o novo jogo não existia.
 export function DetalheJogo() {
   const { id } = useParams()
+  return <FichaJogo key={id} id={id!} />
+}
+
+function FichaJogo({ id }: { id: string }) {
   const { usuario } = useAuth()
   const { t, erro } = useIdioma()
   const [jogo, setJogo] = useState<Jogo | null>(null)
